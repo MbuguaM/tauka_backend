@@ -1,4 +1,5 @@
 import os
+import re
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -188,6 +189,11 @@ class Settings(BaseSettings):
     download_path_windows: str = ""
     download_path_macos: str = ""
     download_path_android: str = ""
+    # SHA-256 of each current installer (64 hex characters), shown on /downloads so a learner can
+    # check the file. build_installer.ps1 prints it. Set it together with the path.
+    download_sha256_windows: str = ""
+    download_sha256_macos: str = ""
+    download_sha256_android: str = ""
     # Signs the update feed address a signed-in desktop app is given.
     download_token_secret: str = ""
 
@@ -274,6 +280,14 @@ class Settings(BaseSettings):
             ):
                 if not value:
                     problems.append(f"{name} is empty: {why}.")
+            for platform, path, digest in (
+                ("WINDOWS", self.download_path_windows, self.download_sha256_windows),
+                ("MACOS", self.download_path_macos, self.download_sha256_macos),
+                ("ANDROID", self.download_path_android, self.download_sha256_android),
+            ):
+                if path and not re.fullmatch(r"[0-9a-fA-F]{64}", digest or ""):
+                    problems.append(f"DOWNLOAD_PATH_{platform} is set but DOWNLOAD_SHA256_{platform} isn't a "
+                                    "SHA-256: /downloads shows no checksum for that installer.")
             if self.email_provider == "resend" and not self.email_api_key:
                 problems.append("EMAIL_PROVIDER=resend with no EMAIL_API_KEY: no email will send.")
             if self.email_provider == "console":

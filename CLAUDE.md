@@ -86,6 +86,7 @@ Required variables in `.env`:
 | `SENTRY_DSN` | No | Error reporting (API-6). Empty = off. Request bodies are scrubbed (L-001) |
 | `PAYMENT_PROVIDER` | No | One-off payments (§145): `paystack` (default), which refuses to run on a local `API_BASE_URL`, or `demo` for the local test checkout, which refuses to run anywhere else. Paystack test keys belong in a deployed preview, see `DEMO.md` |
 | `DOWNLOAD_PATH_WINDOWS` / `_MACOS` / `_ANDROID` | For downloads | Installer object names in the private `downloads` bucket (§155). Empty = that platform shows as coming soon |
+| `DOWNLOAD_SHA256_WINDOWS` / `_MACOS` / `_ANDROID` | With each path | SHA-256 of that installer (64 hex), shown on `/downloads` for checking the file. `build_installer.ps1` prints it. Startup flags a path set without one |
 | `DOWNLOAD_TOKEN_SECRET` | For app updates | Signs the update feed address given to a signed-in desktop app. Empty = no update checks |
 | `PAYSTACK_PLAN_LEARNER` / `_TUTOR` / `_INTENSIVE` | For monthly plans | Plan codes from the Paystack dashboard (§151). Empty = that plan answers `not_configured` |
 | `PAYSTACK_SECRET_KEY` | For plans, gift cards and gifted seats | Paystack API key. It also verifies `POST /payments/paystack/webhook`. Empty = `not_configured` |

@@ -43,9 +43,23 @@ def _paths() -> dict[str, str]:
             "android": settings.download_path_android}
 
 
-def availability() -> dict[str, bool]:
-    """Which platforms can be downloaded. Public, and it holds no address."""
-    return {platform: bool(path) for platform, path in _paths().items()}
+_SHA256 = re.compile(r"[0-9a-fA-F]{64}")
+
+
+def _digests() -> dict[str, str]:
+    return {"windows": settings.download_sha256_windows, "macos": settings.download_sha256_macos,
+            "android": settings.download_sha256_android}
+
+
+def availability() -> dict:
+    """Which platforms can be downloaded, and each current installer's SHA-256 so a learner can
+    check the file. Public, and it holds no address. A checksum is listed only for a platform that
+    is available and whose setting is a real SHA-256."""
+    paths, digests = _paths(), _digests()
+    out: dict = {platform: bool(path) for platform, path in paths.items()}
+    out["sha256"] = {platform: digests[platform].lower() for platform, path in paths.items()
+                     if path and _SHA256.fullmatch(digests[platform] or "")}
+    return out
 
 
 def _signed(path: str, seconds: int) -> str:

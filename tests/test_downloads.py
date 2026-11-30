@@ -44,7 +44,15 @@ def test_a_link_needs_a_signed_in_person(client, storage):
 def test_availability_is_public_and_holds_no_address(client, storage):
     res = client.get("/downloads/availability")
     assert res.status_code == 200
-    assert res.json() == {"windows": True, "macos": False, "android": False}
+    assert res.json() == {"windows": True, "macos": False, "android": False, "sha256": {}}
+
+
+def test_availability_lists_a_checksum_only_for_an_available_platform(client, storage):
+    good = "AB" * 32
+    with patch.object(svc.settings, "download_sha256_windows", good),          patch.object(svc.settings, "download_sha256_macos", "cd" * 32),          patch.object(svc.settings, "download_sha256_android", ""):
+        assert client.get("/downloads/availability").json()["sha256"] == {"windows": good.lower()}
+    with patch.object(svc.settings, "download_sha256_windows", "not-a-hash"):
+        assert client.get("/downloads/availability").json()["sha256"] == {}
 
 
 # 2
