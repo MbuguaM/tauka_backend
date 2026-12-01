@@ -82,6 +82,7 @@ Required variables in `.env`:
 | `OPENAI_API_KEY` | Optional | OpenAI chat + vision (only if using openai provider) |
 | `GEMINI_API_KEY` | Optional | Gemini chat + vision (only if using gemini provider) |
 | `MODEL_NAME` | No | Default DeepSeek model (default: `deepseek-chat`) |
+| `EXPLORE_ANNOTATE_PROVIDER` / `EXPLORE_ANNOTATE_MODEL` | No | Who annotates Explore uploads (`POST /ai/explore/annotate`): `deepseek` (default) or `gemini` only, D12. Empty model = that provider's default (`EXPLORE_ANNOTATE_DEFAULT_MODEL`) |
 | `TOKEN_LIMIT` | No | Monthly token cap (default: `100000`) |
 | `SENTRY_DSN` | No | Error reporting (API-6). Empty = off. Request bodies are scrubbed (L-001) |
 | `PAYMENT_PROVIDER` | No | One-off payments (§145): `paystack` (default), which refuses to run on a local `API_BASE_URL`, or `demo` for the local test checkout, which refuses to run anywhere else. Paystack test keys belong in a deployed preview, see `DEMO.md` |
@@ -304,6 +305,14 @@ Separate from `/ai/generate` on purpose — `routes/lyric_annotation.py`,
 - **`lyric_annotate` is NOT in `FRAMED_MODES`.** It uses the same nonce fence,
   but that tuple drives `/ai/generate`'s dispatch, and listing it there made a
   500 reachable from a client-supplied mode string.
+
+## Explore Annotation v2 (`POST /ai/explore/annotate`, 2026-12-01)
+
+personalised-practice-plan.md §4. `routes/explore_annotation.py`, `services/explore_annotation_service.py`, prompt `ai_prompts.build_explore_annotate` (`ea-1`). Same rules as the lyric route: its own budget (`lyric_annotation` namespace), a pure transformer, nonce-fenced input. Output is a superset of la-1; the server assigns gap ids, computes `review_first`, resets unknown closed-list values (reported as `repairs`) and returns every gap `pending`. **Gemini and DeepSeek only**; `call_annotate` refuses anything else. Ledger `mode='explore_annotate'`.
+
+Three framed modes for personalised practice sit in `FRAMED_MODES`: `drill_explain`, `bridge_variant`, `answer_check`. `bridge_variant` writes Amharic on purpose; unlike X-16 summaries, the client discards any sentence using a word outside the student's taught vocabulary and labels the rest as unchecked AI practice.
+
+Offline tools in `scripts/`: `compare_annotation_providers.py` (PP-4), `tag_course_items.py` (PP-9), `replay_practice_engine.py` (PP-13).
 
 ## Rate Limiting
 

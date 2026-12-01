@@ -23,6 +23,11 @@ class AIRequest(BaseModel):
         # the chat message — not a prompt. See app/services/ai_prompts.py.
         "lesson_explain",
         "analyse_amharic",
+        # Personalised practice, plan Phase 6: explain a wrong answer, write a
+        # constrained variant, second opinion on a typed answer.
+        "drill_explain",
+        "bridge_variant",
+        "answer_check",
     ] = "chat"
     target_language: Optional[str] = None
     image_url: Optional[str] = None

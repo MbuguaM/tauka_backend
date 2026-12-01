@@ -412,3 +412,72 @@ async def call_ai(
         return await call_gemini_chat(prompt)
 
     raise ValueError(f"Unknown provider '{provider}'")
+
+
+# ---------------------------------------------------------------------------
+# Explore annotation (ea-1) — personalised-practice-plan.md §4.7, D12
+# ---------------------------------------------------------------------------
+
+#: Gemini and DeepSeek only (D12). Models are settings; these are the
+#: fallbacks when EXPLORE_ANNOTATE_MODEL is empty.
+EXPLORE_ANNOTATE_DEFAULT_MODEL = {
+    "deepseek": "deepseek-chat",
+    "gemini": "gemini-2.5-flash",
+}
+
+
+async def call_gemini_annotate(
+    system: str,
+    user: str,
+    *,
+    model: str = "gemini-2.5-flash",
+    max_tokens: int = 16000,
+    timeout: float = 300,
+) -> tuple[str, str | None]:
+    """One Explore-annotation request to Gemini. Returns ``(content, finish)``.
+
+    ``finish`` is normalised to the OpenAI vocabulary the split path reads:
+    Gemini's ``MAX_TOKENS`` becomes ``"length"``, so truncation drives the same
+    halve-and-retry as DeepSeek instead of reading as dropped lines.
+    """
+    payload = {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": user}]}],
+        "generationConfig": {
+            "temperature": 0,
+            "maxOutputTokens": max_tokens,
+            "responseMimeType": "application/json",
+        },
+    }
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        res = await client.post(_gemini_url(model), json=payload)
+        res.raise_for_status()
+    body = res.json()
+    _record_gemini_usage(body, model)
+    cand = (body.get("candidates") or [{}])[0]
+    parts = (cand.get("content") or {}).get("parts") or [{}]
+    text = "".join(p.get("text", "") for p in parts)
+    finish = cand.get("finishReason")
+    return text, ("length" if finish == "MAX_TOKENS" else finish)
+
+
+async def call_annotate(
+    provider: str,
+    model: str,
+    system: str,
+    user: str,
+) -> tuple[str, str | None]:
+    """Dispatch an annotation request. Raises ValueError for any provider other
+    than Gemini or DeepSeek (D12)."""
+    if provider == "deepseek":
+        return await _call_deepseek(
+            [{"role": "system", "content": system},
+             {"role": "user", "content": user}],
+            max_tokens=8000,
+            timeout=300,
+            temperature=0,
+            json_object=True,
+        )
+    if provider == "gemini":
+        return await call_gemini_annotate(system, user, model=model)
+    raise ValueError(f"annotation provider {provider!r} is not allowed (Gemini or DeepSeek only)")

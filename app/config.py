@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     deepseek_api_key: str = ""
     gemini_api_key: str = ""
     model_name: str = "deepseek-chat"
+    # Explore annotation (personalised-practice-plan.md §4.7, D12): which
+    # provider and model annotate uploads. Gemini and DeepSeek only. Empty model
+    # = that provider's default (EXPLORE_ANNOTATE_DEFAULT_MODEL in ai_services).
+    explore_annotate_provider: str = "deepseek"
+    explore_annotate_model: str = ""
     token_limit: int = 100_000
 
     # ── Supabase ──────────────────────────────────────────────────────────────
